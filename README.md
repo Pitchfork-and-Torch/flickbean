@@ -4,6 +4,7 @@ Browser game. Rub, don't tap. Live: https://flickbean.jonbailey.xyz/
 
 Adults only. Visitors must check "I am 18 or older" before play.
 
+v1.3.1  Visit counter loads only after the 18+ check. Heat and frenzy meters have names for screen readers. Small labels are easier to read.
 v1.3.0  Daily streak. Consecutive UTC claims add a small bonus, capped at 8 days. js-yaml 4.3.2. brace-expansion 1.1.21 and 5.0.12.
 v1.2.1  Hits widget waits for 18+ confirm.
 v1.2    18+ confirmation gate.
@@ -15,6 +16,15 @@ npm run dev
 ```
 
 Dev server listens on port 8080.
+
+## Checks
+
+```bash
+npm test
+npm run typecheck
+```
+
+`npm test` runs the daily-streak checks. Browser checks need the dev server, then `node scripts/test-age-gate.mjs`.
 
 ## Deploy
 

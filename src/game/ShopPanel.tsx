@@ -165,6 +165,11 @@ export function ShopPanel() {
                   type="button"
                   disabled={!!t.locked}
                   aria-pressed={active}
+                  aria-label={
+                    t.locked && t.lockHint
+                      ? `${t.label}, requires ${t.lockHint}`
+                      : t.label
+                  }
                   onClick={() => {
                     if (!t.locked) setShopTab(t.id);
                   }}
@@ -188,7 +193,14 @@ export function ShopPanel() {
               <span className="text-muted">Core levels</span>
               <span className="tabular text-fg">{levels}/205</span>
             </div>
-            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-border">
+            <div
+              className="mt-1.5 h-1 overflow-hidden rounded-full bg-border"
+              role="progressbar"
+              aria-label="Core levels"
+              aria-valuemin={0}
+              aria-valuemax={205}
+              aria-valuenow={Math.min(205, levels)}
+            >
               <div
                 className="h-full rounded-full bg-accent/80 transition-[width] duration-200"
                 style={{ width: `${Math.min(100, (levels / 205) * 100)}%` }}
@@ -517,7 +529,14 @@ function PathSection({
                   : `${formatShort(prog.current)}/${formatShort(prog.target)}`}
               </span>
             </div>
-            <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-border">
+            <div
+              className="mt-2.5 h-1 overflow-hidden rounded-full bg-border"
+              role="progressbar"
+              aria-label={c.name}
+              aria-valuemin={0}
+              aria-valuemax={prog.target}
+              aria-valuenow={Math.min(prog.current, prog.target)}
+            >
               <div
                 className={`h-full rounded-full transition-[width] duration-200 ${
                   done ? "bg-accent" : "bg-fg/45"
@@ -580,7 +599,14 @@ function SkillCard({
         </span>
       </div>
       <p className="mt-1 text-sm leading-snug text-muted">{blurb}</p>
-      <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-border">
+      <div
+        className="mt-2.5 h-1 overflow-hidden rounded-full bg-border"
+        role="progressbar"
+        aria-label={`${name} level`}
+        aria-valuemin={0}
+        aria-valuemax={maxLevel}
+        aria-valuenow={level}
+      >
         <div
           className="h-full rounded-full bg-accent/70"
           style={{ width: `${(level / maxLevel) * 100}%` }}

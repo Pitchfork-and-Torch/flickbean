@@ -110,11 +110,6 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
             }),
           }}
         />
-        <script
-          defer
-          src="https://hits.jonbailey.xyz/c.js"
-          data-site="flickbean"
-        />
         <Scripts />
       </body>
     </html>

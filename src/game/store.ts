@@ -635,7 +635,7 @@ export const useGame = create<GameState>((set, get) => ({
     const climaxFlash = Math.max(0, state.climaxFlash - dt * 1.4);
     const shake = Math.max(0, state.shake - dt * 2.2);
 
-    let lastSave = state.lastSave + dt;
+    const lastSave = state.lastSave + dt;
     const next = {
       heat,
       combo,

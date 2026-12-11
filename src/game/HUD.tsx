@@ -118,7 +118,14 @@ export function HUD() {
           <span>Heat</span>
           <span className="tabular text-muted">{Math.round(heat * 100)}%</span>
         </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border">
+        <div
+          className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border"
+          role="progressbar"
+          aria-label="Heat"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(heat * 100)}
+        >
           <div
             className="h-full rounded-full bg-heat transition-[width] duration-100 ease-out"
             style={{ width: `${Math.max(2, heat * 100)}%` }}
@@ -131,7 +138,14 @@ export function HUD() {
             {fast ? "MAX SPEED" : `${Math.round(frenzy * 100)}%`}
           </span>
         </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border">
+        <div
+          className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border"
+          role="progressbar"
+          aria-label="Frenzy"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(frenzy * 100)}
+        >
           <div
             className="h-full rounded-full bg-fg/80 transition-[width] duration-75 ease-out"
             style={{ width: `${Math.max(frenzy > 0 ? 2 : 0, frenzy * 100)}%` }}
@@ -158,7 +172,7 @@ export function HUD() {
         <button
           type="button"
           onClick={onReset}
-          className="pointer-events-auto absolute bottom-0 left-3 z-10 min-h-11 rounded-lg px-2 py-2 text-[11px] font-medium tracking-wide text-subtle/70 transition-colors hover:text-muted"
+          className="pointer-events-auto absolute bottom-0 left-3 z-10 min-h-11 rounded-lg px-2 py-2 text-[11px] font-medium tracking-wide text-muted transition-colors hover:text-fg"
           aria-label="Reset stats"
         >
           Reset
@@ -185,13 +199,13 @@ function DailyChip({ daily, onClaim }: { daily: DailyFlick; onClaim: () => boole
   return (
     <button
       type="button"
-      aria-disabled={!ready}
+      disabled={!ready}
       aria-label={chip.label}
       title={chip.title}
       onClick={() => {
         if (ready) onClaim();
       }}
-      className={`inline-flex items-center gap-1 rounded-full border bg-elevated px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${
+      className={`inline-flex min-h-6 items-center gap-1 rounded-full border bg-elevated px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] disabled:opacity-100 ${
         ready ? "border-accent/40 text-accent" : "border-border text-muted"
       }`}
     >

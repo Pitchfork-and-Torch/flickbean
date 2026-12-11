@@ -2,7 +2,7 @@
 
 > Rub-not-tap idle game at https://flickbean.jonbailey.xyz/
 
-v1.3.0
+v1.3.1
 
 ## Summary
 Flickbean is a free browser game. Drag across the orb. Taps earn almost nothing. Rub fast for pops. Hold max speed to charge a frenzy prize. Buy Path upgrades. Unlock BEANMASTER, ORBITAL, then BEAN GOD.
@@ -21,4 +21,4 @@ No account. Progress stays in localStorage. Made by @suddenlyjon.
 - Live: https://flickbean.jonbailey.xyz/
 - Source: https://github.com/Pitchfork-and-Torch/flickbean
 
-Last reviewed: 2026-09-30
+Last reviewed: 2026-12-10
