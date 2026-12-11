@@ -79,7 +79,7 @@ export function renderShareCard(stats: ShareCardStats): Promise<Blob> {
   ctx.font = "500 26px Satoshi, sans-serif";
   let y = 300;
   for (const line of lines.slice(0, 5)) {
-    ctx.fillStyle = "#6e6367";
+    ctx.fillStyle = "#8f8286";
     ctx.fillText("·", 72, y);
     ctx.fillStyle = "#f3ecee";
     ctx.fillText(line, 96, y);
@@ -89,7 +89,7 @@ export function renderShareCard(stats: ShareCardStats): Promise<Blob> {
   ctx.fillStyle = "#e8a4a8";
   ctx.font = "500 22px Satoshi, sans-serif";
   ctx.fillText(SITE_NAME, 72, 578);
-  ctx.fillStyle = "#6e6367";
+  ctx.fillStyle = "#8f8286";
   ctx.fillText(`@${X_HANDLE}`, 72, 608);
 
   roundRect(ctx, 0, 0, w, 8, 0);

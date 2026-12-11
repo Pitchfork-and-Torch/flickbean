@@ -231,7 +231,14 @@ export function StatsPanel() {
               </p>
               <p className="mt-0.5 text-sm font-medium text-fg">BEANMASTER</p>
               <p className="mt-0.5 text-xs text-muted">Max every core upgrade</p>
-              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-border">
+              <div
+                className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-border"
+                role="progressbar"
+                aria-label="Core upgrades toward BEANMASTER"
+                aria-valuemin={0}
+                aria-valuemax={UPGRADES.length}
+                aria-valuenow={maxed}
+              >
                 <div
                   className="h-full rounded-full bg-accent/70"
                   style={{ width: `${(maxed / UPGRADES.length) * 100}%` }}
