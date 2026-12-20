@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CreditButton } from "./CreditButton";
 import { rankDisplayName } from "./progression";
 import { dailyChip, type DailyFlick } from "./daily";
@@ -32,6 +32,15 @@ export function HUD() {
 
   const rank = rankDisplayName(voidbean, orbital, beanMaster, titleAsO);
 
+  const status =
+    nearPrize && rubbing
+      ? "Almost there - keep the speed"
+      : fast
+        ? "Keep the speed - prize charging"
+        : heat > 0.85
+          ? "Keep rubbing - climax building"
+          : null;
+
   const onRankClick = () => {
     if (voidbean) {
       // One click → O (toggle)
@@ -56,19 +65,13 @@ export function HUD() {
     <div className="pointer-events-none absolute inset-0 z-20 flex flex-col">
       <div className="pointer-events-auto flex items-start justify-between gap-3 p-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
-            rubs
-          </p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">rubs</p>
           <p className="mt-0.5 truncate font-display text-3xl font-semibold tracking-tight text-fg tabular sm:text-4xl">
             {formatRubs(rubs)}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            {combo > 1 && (
-              <p className="text-sm font-medium text-accent tabular">{combo} combo</p>
-            )}
-            {started && (
-              <DailyChip daily={daily} onClaim={claimDaily} />
-            )}
+            {combo > 1 && <p className="text-sm font-medium text-accent tabular">{combo} combo</p>}
+            {started && <DailyChip daily={daily} onClaim={claimDaily} />}
             {rank && (
               <button
                 type="button"
@@ -91,10 +94,7 @@ export function HUD() {
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
-          <IconButton
-            label={muted ? "Unmute" : "Mute"}
-            onClick={() => setMutedPref(!muted)}
-          >
+          <IconButton label={muted ? "Unmute" : "Mute"} onClick={() => setMutedPref(!muted)}>
             {muted ? <MuteIcon /> : <SoundIcon />}
           </IconButton>
           <IconButton label="Stats" onClick={() => setStatsOpen(true)}>
@@ -113,55 +113,49 @@ export function HUD() {
         </div>
       </div>
 
-      <div className="pointer-events-none mx-auto mt-1 w-full max-w-xs px-6">
-        <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.12em] text-subtle">
-          <span>Heat</span>
-          <span className="tabular text-muted">{Math.round(heat * 100)}%</span>
-        </div>
-        <div
-          className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border"
-          role="progressbar"
-          aria-label="Heat"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(heat * 100)}
-        >
+      <div className="pointer-events-none mx-auto mt-1 w-full max-w-xs px-5">
+        <div className="rounded-2xl border border-border/60 bg-bg/65 px-3.5 pb-3 pt-2.5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
+            <span>Heat</span>
+            <span className="tabular text-fg/85">{Math.round(heat * 100)}%</span>
+          </div>
           <div
-            className="h-full rounded-full bg-heat transition-[width] duration-100 ease-out"
-            style={{ width: `${Math.max(2, heat * 100)}%` }}
-          />
-        </div>
+            className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border-strong"
+            role="progressbar"
+            aria-label="Heat"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(heat * 100)}
+          >
+            <div
+              className="h-full rounded-full bg-heat transition-[width] duration-100 ease-out"
+              style={{ width: `${Math.max(2, heat * 100)}%` }}
+            />
+          </div>
 
-        <div className="mt-3 flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.12em] text-subtle">
-          <span>Frenzy</span>
-          <span className={`tabular ${fast ? "text-accent" : "text-muted"}`}>
-            {fast ? "MAX SPEED" : `${Math.round(frenzy * 100)}%`}
-          </span>
-        </div>
-        <div
-          className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border"
-          role="progressbar"
-          aria-label="Frenzy"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(frenzy * 100)}
-        >
+          <div className="mt-2.5 flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
+            <span>Frenzy</span>
+            <span className={`tabular ${fast ? "text-accent" : "text-fg/85"}`}>
+              {fast ? "MAX SPEED" : `${Math.round(frenzy * 100)}%`}
+            </span>
+          </div>
           <div
-            className="h-full rounded-full bg-fg/80 transition-[width] duration-75 ease-out"
-            style={{ width: `${Math.max(frenzy > 0 ? 2 : 0, frenzy * 100)}%` }}
-          />
+            className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border-strong"
+            role="progressbar"
+            aria-label="Frenzy"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(frenzy * 100)}
+          >
+            <div
+              className="h-full rounded-full bg-fg/80 transition-[width] duration-75 ease-out"
+              style={{ width: `${Math.max(frenzy > 0 ? 2 : 0, frenzy * 100)}%` }}
+            />
+          </div>
         </div>
-        {nearPrize && rubbing && (
-          <p className="mt-1.5 text-center text-xs text-accent">Almost there  -  keep the speed</p>
-        )}
-        {!nearPrize && fast && (
-          <p className="mt-1.5 text-center text-xs text-accent">
-            Keep the speed  -  prize charging
-          </p>
-        )}
-        {!fast && heat > 0.85 && (
-          <p className="mt-1.5 text-center text-xs text-accent">
-            Keep rubbing  -  climax building
+        {status && (
+          <p className="anim-fade mx-auto mt-2 w-fit rounded-full border border-accent/30 bg-bg/80 px-3 py-1 text-center text-xs font-medium text-accent">
+            {status}
           </p>
         )}
       </div>
@@ -180,16 +174,41 @@ export function HUD() {
 
         <div className="flex flex-col items-center gap-2">
           <p
-            className={`text-sm transition-opacity duration-300 ${
-              rubbing ? "opacity-0" : "opacity-70"
-            } text-muted`}
+            className={`max-w-[19rem] rounded-2xl bg-bg/65 px-3.5 py-1.5 text-center text-sm text-balance text-muted transition-opacity duration-300 sm:max-w-none ${
+              rubbing ? "opacity-0" : "opacity-100"
+            }`}
           >
-            Rub fast for wet pops · hold max speed for a prize
+            <span className="block sm:inline">Rub fast for wet pops</span>
+            <span className="hidden sm:inline"> · </span>
+            <span className="block sm:inline">hold max speed for a prize</span>
           </p>
           <CreditButton compact />
         </div>
       </div>
+
+      {started && <Announcer />}
     </div>
+  );
+}
+
+/** Speaks the big moments for screen readers. The meters alone are silent. */
+function Announcer() {
+  const prizes = useGame((s) => s.prizes);
+  const climaxes = useGame((s) => s.climaxes);
+  const seen = useRef({ prizes, climaxes });
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const was = seen.current;
+    seen.current = { prizes, climaxes };
+    if (prizes > was.prizes) setMessage(`Frenzy prize. ${prizes} so far.`);
+    else if (climaxes > was.climaxes) setMessage(`Climax. ${climaxes} so far.`);
+  }, [prizes, climaxes]);
+
+  return (
+    <p className="sr-only" role="status">
+      {message}
+    </p>
   );
 }
 
@@ -289,7 +308,12 @@ function MuteIcon() {
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
-      <path d="M16 10l5 5M21 10l-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path
+        d="M16 10l5 5M21 10l-5 5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -297,12 +321,7 @@ function MuteIcon() {
 function ChartIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M4 19V5M4 19h16"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
+      <path d="M4 19V5M4 19h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       <path
         d="M8 15v-4M12 15V8M16 15v-6"
         stroke="currentColor"
