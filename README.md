@@ -4,6 +4,7 @@ Browser game. Rub, don't tap. Live: https://flickbean.jonbailey.xyz/
 
 Adults only. Visitors must check "I am 18 or older" before play.
 
+v1.4.0  Keyboard play with the arrow keys. Styled 404 and error pages. Dialogs keep focus, close on Escape and fit small screens. Security headers on every page. Lighter first load.
 v1.3.1  Visit counter loads only after the 18+ check. Heat and frenzy meters have names for screen readers. Small labels are easier to read.
 v1.3.0  Daily streak. Consecutive UTC claims add a small bonus, capped at 8 days. js-yaml 4.3.2. brace-expansion 1.1.21 and 5.0.12.
 v1.2.1  Hits widget waits for 18+ confirm.
