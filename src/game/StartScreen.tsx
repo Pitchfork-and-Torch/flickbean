@@ -55,6 +55,10 @@ export function StartScreen() {
 
         <p className="mt-5 text-xs leading-relaxed text-subtle">
           Drag fast across the orb. Taps earn almost nothing.
+          <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">
+            {" "}
+            On a keyboard, alternate the left and right arrow keys.
+          </span>
         </p>
       </ScreenBody>
     </Screen>

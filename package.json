@@ -22,7 +22,7 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview --host 0.0.0.0 --port 8080",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/test-daily-streak.mjs && node scripts/test-page-headers.mjs",
+    "test": "node scripts/test-daily-streak.mjs && node scripts/test-keyboard-rub.mjs && node scripts/test-page-headers.mjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
