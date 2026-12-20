@@ -29,6 +29,12 @@ npm run test:browser
 
 `npm test` runs the daily-streak, keyboard and page-header checks. `npm run test:browser` starts its own dev server (stop any other one first) and checks the 404 page, focus, keyboard play, small-screen dialogs and damaged saves in headless Chromium. `node scripts/test-age-gate.mjs` checks the 18+ gate against a running dev server.
 
+## Sign-in
+
+Sign-in talks to this app at `/api/auth/*`. It stays off unless a broker client is configured. The public deploy sets `VITE_AUTH_ENABLED=false`.
+
+When sign-in is on, the identity provider redirects back to `/api/auth/oauth2/callback/<provider>` (`grok-google` or `grok-x`). Better Auth 1.7 handles that login on `/api/auth/callback/<provider>`. This app keeps sending the older redirect and maps that request onto the new handler, so an existing registration can stay as it is. Preview hosts still use `https://*.grok-sandbox.com/api/auth/oauth2/callback/*`.
+
 ## Deploy
 
 Live host is Cloudflare Pages: https://flickbean.jonbailey.xyz/
