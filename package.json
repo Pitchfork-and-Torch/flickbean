@@ -1,6 +1,6 @@
 {
   "name": "flickbean",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "private": true,
   "description": "Browser game. Rub, don't tap.",
   "homepage": "https://flickbean.jonbailey.xyz/",
@@ -22,7 +22,8 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview --host 0.0.0.0 --port 8080",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/test-daily-streak.mjs",
+    "test": "node scripts/test-daily-streak.mjs && node scripts/test-keyboard-rub.mjs && node scripts/test-page-headers.mjs",
+    "test:browser": "node scripts/with-preview.mjs node scripts/test-site.mjs http://127.0.0.1:8099",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

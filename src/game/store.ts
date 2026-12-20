@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { SITE_HOST } from "../site";
 import type {
   CollectedFace,
   FloatingNumber,
@@ -73,10 +74,31 @@ function loadSave(): Partial<GameSnapshot> | null {
     const raw =
       localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(SAVE_KEY_LEGACY);
     if (!raw) return null;
-    return JSON.parse(raw) as GameSnapshot;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return parsed as Partial<GameSnapshot>;
   } catch {
     return null;
   }
+}
+
+/** Saved counters can be hand-edited or damaged. Anything odd counts as zero. */
+function count(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+/** Saved levels for a known set of skills, ignoring anything unexpected. */
+function levels<K extends string>(empty: Record<K, number>, saved: unknown): Record<K, number> {
+  const from = saved && typeof saved === "object" ? (saved as Record<string, unknown>) : {};
+  const out = { ...empty };
+  for (const key of Object.keys(empty) as K[]) out[key] = Math.floor(count(from[key]));
+  return out;
+}
+
+function isFace(value: unknown): value is CollectedFace {
+  if (!value || typeof value !== "object") return false;
+  const f = value as Record<string, unknown>;
+  return [f.id, f.rot, f.x, f.y, f.scale].every((n) => typeof n === "number" && Number.isFinite(n));
 }
 
 function saveSnapshot(state: GameState) {
@@ -301,21 +323,19 @@ export const useGame = create<GameState>((set, get) => ({
   hydrate: () => {
     const s = loadSave();
     if (!s) return;
-    const upgrades = { ...emptyUpgrades(), ...s.upgrades };
+    const upgrades = levels(emptyUpgrades(), s.upgrades);
     const beanMaster = Boolean(s.beanMaster) || isAllUpgradesMaxed(upgrades);
-    const prizes = s.prizes ?? 0;
-    let faces = Array.isArray(s.faces) ? s.faces.slice(-FACE_PILE_MAX) : [];
-    const savedFaces = Number.isFinite(s.facesCollected)
-      ? Math.max(0, Math.floor(s.facesCollected as number))
-      : 0;
+    const prizes = Math.floor(count(s.prizes));
+    let faces = Array.isArray(s.faces) ? s.faces.filter(isFace).slice(-FACE_PILE_MAX) : [];
+    const savedFaces = Math.floor(count(s.facesCollected));
     // Older saves lack facesCollected; prizes is the floor (one face per prize).
     const facesCollected = Math.max(savedFaces, prizes, faces.length);
     if (faces.length === 0 && facesCollected > 0) faces = facesFromCount(facesCollected);
     for (const f of faces) {
       if (f.id >= faceId) faceId = f.id + 1;
     }
-    const ascend = { ...emptyAscend(), ...s.ascend };
-    const mythic = { ...emptyMythic(), ...s.mythic };
+    const ascend = levels(emptyAscend(), s.ascend);
+    const mythic = levels(emptyMythic(), s.mythic);
     const challenges = { ...emptyChallenges(), ...s.challenges };
     let orbital = Boolean(s.orbital);
     let voidbean = Boolean(s.voidbean);
@@ -323,11 +343,11 @@ export const useGame = create<GameState>((set, get) => ({
     if (orbital && tier3Complete(challenges)) voidbean = true;
 
     const patch = {
-      rubs: s.rubs ?? 0,
-      totalRubs: s.totalRubs ?? 0,
-      lifetimeDistance: s.lifetimeDistance ?? 0,
-      bestCombo: s.bestCombo ?? 0,
-      climaxes: s.climaxes ?? 0,
+      rubs: count(s.rubs),
+      totalRubs: count(s.totalRubs),
+      lifetimeDistance: count(s.lifetimeDistance),
+      bestCombo: Math.floor(count(s.bestCombo)),
+      climaxes: Math.floor(count(s.climaxes)),
       prizes,
       upgrades,
       beanMaster,
@@ -788,7 +808,7 @@ export function formatDistance(px: number): string {
   return `${(px / 1_000_000).toFixed(2)}M px`;
 }
 
-export const SITE_NAME = "flickbean.jonbailey.xyz";
+export const SITE_NAME = SITE_HOST;
 export const X_HANDLE = "suddenlyjon";
 export const X_FOLLOW_URL = `https://x.com/intent/follow?screen_name=${X_HANDLE}`;
 export const X_PROFILE_URL = `https://x.com/${X_HANDLE}`;

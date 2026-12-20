@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { playRubFeedback, stopVoice } from "./audio";
+import { KEY_RUB_IDLE, keySide, keyStroke } from "./keyboardRub";
 import { prefersReducedMotion } from "./motion";
 import { useGame } from "./store";
 import { FRENZY_SPEED } from "./types";
@@ -56,7 +57,14 @@ export function RubCanvas() {
     orbScale: 1,
     time: 0,
     pointerId: -1,
+    keys: KEY_RUB_IDLE,
+    focusRing: false,
   });
+
+  // Hand the keyboard straight to the game once it starts.
+  useEffect(() => {
+    if (started) canvasRef.current?.focus({ preventScroll: true });
+  }, [started]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -71,6 +79,8 @@ export function RubCanvas() {
     let w = 0;
     let h = 0;
     let dpr = 1;
+    let keyIdle = 0;
+    const fontFamily = getComputedStyle(document.body).fontFamily;
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -159,6 +169,75 @@ export function RubCanvas() {
       }
     };
 
+    const orbRadius = () =>
+      Math.min(w, h) * (0.16 + useGame.getState().upgrades.sensitiveSpot * 0.01);
+
+    /** One stretch of rubbing, from a pointer move or a keyboard stroke. */
+    const rub = (x: number, y: number, dist: number, speed: number, dtSec: number, now: number) => {
+      const sim = simRef.current;
+      const baseR = orbRadius();
+      const dCenter = Math.hypot(x - w * 0.5, y - h * 0.48);
+      const quality = Math.max(0.15, 1 - Math.max(0, dCenter - baseR * 0.35) / (baseR * 1.8));
+
+      applyRub(dist, x, y, quality, speed, dtSec);
+
+      const state = useGame.getState();
+      emit(x, y, dist, state.heat);
+      sim.orbScale = Math.min(
+        1.22,
+        sim.orbScale + dist * 0.0012 + (speed > FRENZY_SPEED ? 0.01 : 0),
+      );
+      sim.pulse = Math.min(1, sim.pulse + dist * 0.008);
+
+      if (now - sim.lastTickAudio > 40) {
+        playRubFeedback(speed, state.heat, state.frenzy, true);
+        sim.lastTickAudio = now;
+      }
+    };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const side = keySide(e.key);
+      if (side === 0) return;
+      const game = useGame.getState();
+      if (!game.started || game.shopOpen || game.statsOpen) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+
+      const sim = simRef.current;
+      const now = performance.now();
+      const { state, stroke } = keyStroke(sim.keys, side, now);
+      sim.keys = state;
+      if (!stroke) return;
+
+      // Sweep across the middle of the orb, ending on the pressed side.
+      const reach = orbRadius() * 0.3;
+      const y = h * 0.48;
+      const to = w * 0.5 + stroke.side * reach;
+      const steps = 4;
+      for (let i = 1; i <= steps; i++) {
+        const x = to - stroke.side * reach * 2 * (1 - i / steps);
+        rub(x, y, stroke.distance / steps, stroke.speed, stroke.dtSec / steps, now);
+      }
+
+      setRubbing(true);
+      window.clearTimeout(keyIdle);
+      keyIdle = window.setTimeout(() => {
+        sim.keys = KEY_RUB_IDLE;
+        if (sim.pointerDown) return;
+        setRubbing(false);
+        stopVoice();
+      }, 320);
+    };
+
+    const onFocus = () => {
+      simRef.current.focusRing = canvas.matches(":focus-visible");
+    };
+    const onBlur = () => {
+      simRef.current.focusRing = false;
+    };
+
     const onDown = (e: PointerEvent) => {
       if (!useGame.getState().started) return;
       e.preventDefault();
@@ -198,37 +277,11 @@ export function RubCanvas() {
       if (dist < 0.5) return;
 
       const dtMs = Math.max(1, now - sim.lastMoveT);
-      const dtSec = dtMs / 1000;
-      const speed = (dist / dtMs) * 1000;
-
-      const cx = w * 0.5;
-      const cy = h * 0.48;
-      const sensitive = useGame.getState().upgrades.sensitiveSpot;
-      const baseR = Math.min(w, h) * (0.16 + sensitive * 0.01);
-      const dCenter = Math.hypot(p.x - cx, p.y - cy);
-      const quality = Math.max(
-        0.15,
-        1 - Math.max(0, dCenter - baseR * 0.35) / (baseR * 1.8),
-      );
-
-      applyRub(dist, p.x, p.y, quality, speed, dtSec);
-
-      const state = useGame.getState();
-      emit(p.x, p.y, dist, state.heat);
-      sim.orbScale = Math.min(
-        1.22,
-        sim.orbScale + dist * 0.0012 + (speed > FRENZY_SPEED ? 0.01 : 0),
-      );
-      sim.pulse = Math.min(1, sim.pulse + dist * 0.008);
-
-      if (now - sim.lastTickAudio > 40) {
-        playRubFeedback(speed, state.heat, state.frenzy, true);
-        sim.lastTickAudio = now;
-      }
+      rub(p.x, p.y, dist, (dist / dtMs) * 1000, dtMs / 1000, now);
 
       if (dist > 12 && "vibrate" in navigator) {
         try {
-          navigator.vibrate(speed > FRENZY_SPEED ? 2 : 1);
+          navigator.vibrate(dist / dtMs > FRENZY_SPEED / 1000 ? 2 : 1);
         } catch {
           /* ignore */
         }
@@ -254,6 +307,10 @@ export function RubCanvas() {
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("pointercancel", onUp);
     canvas.addEventListener("pointerleave", onUp);
+    canvas.addEventListener("focus", onFocus);
+    canvas.addEventListener("blur", onBlur);
+    window.addEventListener("keydown", onKey);
+    onFocus();
 
     const loop = (now: number) => {
       const rawDt = (now - last) / 1000;
@@ -337,9 +394,7 @@ export function RubCanvas() {
       const sensitive = state.upgrades.sensitiveSpot;
       const baseR = Math.min(w, h) * (0.16 + sensitive * 0.01);
       const r =
-        baseR *
-        sim.orbScale *
-        (1 + heat * 0.08 + frenzy * 0.06 + Math.sin(sim.time * 2.2) * 0.02);
+        baseR * sim.orbScale * (1 + heat * 0.08 + frenzy * 0.06 + Math.sin(sim.time * 2.2) * 0.02);
 
       for (let i = 3; i >= 1; i--) {
         const rr = r * (1.15 + i * 0.22 + heat * 0.08 + sim.pulse * 0.06 + frenzy * 0.05);
@@ -362,14 +417,7 @@ export function RubCanvas() {
       ctx.arc(cx, cy, r * 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      const core = ctx.createRadialGradient(
-        cx - r * 0.25,
-        cy - r * 0.3,
-        r * 0.05,
-        cx,
-        cy,
-        r,
-      );
+      const core = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.3, r * 0.05, cx, cy, r);
       const warm = 0.55 + heat * 0.35;
       core.addColorStop(0, `rgba(255, 240, 238, ${0.95})`);
       core.addColorStop(0.35, `rgba(248, 200, 196, ${0.9})`);
@@ -381,20 +429,11 @@ export function RubCanvas() {
       ctx.fill();
 
       ctx.beginPath();
-      ctx.ellipse(
-        cx - r * 0.28,
-        cy - r * 0.32,
-        r * 0.22,
-        r * 0.14,
-        -0.5,
-        0,
-        Math.PI * 2,
-      );
+      ctx.ellipse(cx - r * 0.28, cy - r * 0.32, r * 0.22, r * 0.14, -0.5, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(255, 255, 255, ${0.35 + heat * 0.15})`;
       ctx.fill();
 
-      const ir =
-        r * (0.22 + heat * 0.08 + frenzy * 0.05 + Math.sin(sim.time * 3) * 0.015);
+      const ir = r * (0.22 + heat * 0.08 + frenzy * 0.05 + Math.sin(sim.time * 3) * 0.015);
       const inner = ctx.createRadialGradient(cx, cy, 0, cx, cy, ir);
       inner.addColorStop(0, `rgba(255, 250, 248, ${0.9})`);
       inner.addColorStop(0.6, `rgba(232, 164, 168, ${0.5 + heat * 0.3})`);
@@ -471,8 +510,11 @@ export function RubCanvas() {
           f.kind === "climax" || f.kind === "prize" ? 1.25 : f.kind === "passive" ? 0.85 : 1;
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.font = `600 ${13 * scale}px ${getComputedStyle(document.body).fontFamily}`;
+        ctx.font = `600 ${13 * scale}px ${fontFamily}`;
         ctx.textAlign = "center";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(12, 10, 11, 0.6)";
         ctx.fillStyle =
           f.kind === "prize"
             ? "#f3ecee"
@@ -487,6 +529,7 @@ export function RubCanvas() {
             : f.kind === "climax"
               ? `+${formatShort(f.value)} climax`
               : `+${formatShort(f.value)}`;
+        ctx.strokeText(label, f.x, f.y - rise);
         ctx.fillText(label, f.x, f.y - rise);
         ctx.restore();
       }
@@ -500,6 +543,18 @@ export function RubCanvas() {
         ctx.setLineDash([6, 10]);
         ctx.stroke();
         ctx.setLineDash([]);
+      }
+
+      if (sim.focusRing) {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#0c0a0b";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#f3ecee";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 7, 0, Math.PI * 2);
+        ctx.stroke();
       }
 
       ctx.restore();
@@ -521,6 +576,7 @@ export function RubCanvas() {
 
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(keyIdle);
       ro.disconnect();
       stopVoice();
       canvas.removeEventListener("pointerdown", onDown);
@@ -528,6 +584,9 @@ export function RubCanvas() {
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onUp);
       canvas.removeEventListener("pointerleave", onUp);
+      canvas.removeEventListener("focus", onFocus);
+      canvas.removeEventListener("blur", onBlur);
+      window.removeEventListener("keydown", onKey);
     };
   }, [applyRub, setRubbing, tick, started]);
 
@@ -535,8 +594,10 @@ export function RubCanvas() {
     <div ref={containerRef} className="absolute inset-0">
       <canvas
         ref={canvasRef}
-        className="block h-full w-full touch-none"
-        aria-label="Rub surface"
+        className="block h-full w-full touch-none outline-none"
+        tabIndex={0}
+        role="application"
+        aria-label="Rub surface. Drag fast across the orb, or alternate the left and right arrow keys."
       />
     </div>
   );

@@ -28,14 +28,29 @@ function roundRect(
   ctx.closePath();
 }
 
-export function renderShareCard(stats: ShareCardStats): Promise<Blob> {
+/** Canvas text falls back to a system face unless the web fonts are ready. */
+async function fontsReady(): Promise<void> {
+  if (typeof document === "undefined" || !document.fonts) return;
+  try {
+    await Promise.all([
+      document.fonts.load("700 64px 'Clash Display'"),
+      document.fonts.load("500 26px Satoshi"),
+      document.fonts.load("600 22px Satoshi"),
+    ]);
+  } catch {
+    /* draw with whatever is available */
+  }
+}
+
+export async function renderShareCard(stats: ShareCardStats): Promise<Blob> {
+  await fontsReady();
   const w = 1200;
   const h = 630;
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return Promise.reject(new Error("no canvas"));
+  if (!ctx) throw new Error("no canvas");
 
   const bg = ctx.createLinearGradient(0, 0, w, h);
   bg.addColorStop(0, "#0c0a0b");
@@ -108,7 +123,14 @@ export async function shareCardOrDownload(
   stats: ShareCardStats,
   intentUrl: string,
 ): Promise<void> {
-  const blob = await renderShareCard(stats);
+  let blob: Blob;
+  try {
+    blob = await renderShareCard(stats);
+  } catch {
+    // No card, but the share itself should still go through.
+    window.open(intentUrl, "_blank", "noopener,noreferrer");
+    return;
+  }
   const file = new File([blob], "flickbean-card.png", { type: "image/png" });
 
   const nav = navigator as Navigator & {

@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
+import { FACE_HEIGHT, FACE_SRC, FACE_WIDTH } from "./face";
 import { useGame } from "./store";
-
-const FACE_SRC = "/img/frenzy-face.png";
 
 /**
  * Collected frenzy faces heaped along the bottom of the screen.
@@ -47,7 +46,10 @@ export function FacePile() {
             <img
               key={f.id}
               src={FACE_SRC}
+              width={FACE_WIDTH}
+              height={FACE_HEIGHT}
               alt=""
+              decoding="async"
               draggable={false}
               className={`absolute select-none object-contain drop-shadow-[0_6px_14px_rgb(0_0_0_/_0.45)] ${
                 isNew ? "face-pile-land" : "face-pile-rest"

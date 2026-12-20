@@ -13,7 +13,8 @@ export function BadgeToast() {
   const setShopTab = useGame((s) => s.setShopTab);
   const toggleTitleAsO = useGame((s) => s.toggleTitleAsO);
 
-  if (!badge) return null;
+  // Stays mounted while empty so the unlock is announced when it fills in.
+  if (!badge) return <Announcement />;
 
   const meta = BADGE_META[badge];
   const nextHint =
@@ -33,9 +34,7 @@ export function BadgeToast() {
 
   const openPath = () => {
     dismiss();
-    setShopTab(
-      badge === "voidbean" ? "path" : badge === "orbital" ? "mythic" : "ascend",
-    );
+    setShopTab(badge === "voidbean" ? "path" : badge === "orbital" ? "mythic" : "ascend");
     setShopOpen(true);
   };
 
@@ -45,77 +44,88 @@ export function BadgeToast() {
   };
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-      <div className="pointer-events-auto w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-surface/95 p-4 shadow-soft backdrop-blur-sm">
-        <div className="flex items-start gap-3">
-          <div
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-accent/40 bg-elevated text-accent"
-            aria-hidden
-          >
-            <RankGlyph badge={badge} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-accent">
-              Rank unlocked
-            </p>
-            <p className="mt-0.5 font-display text-lg font-semibold tracking-tight text-fg">
-              {meta.name}
-            </p>
-            <p className="mt-1 text-sm leading-snug text-muted">{meta.blurb}</p>
-            <p className="mt-1 text-xs text-subtle">{nextHint}</p>
-          </div>
-          <button
-            type="button"
-            onClick={dismiss}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-subtle hover:text-fg"
-            aria-label="Dismiss"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path
-                d="M6 6l12 12M18 6L6 18"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={share}
-            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-fg text-sm font-semibold text-bg active:scale-[0.98]"
-          >
-            <XIcon />
-            Share on X
-          </button>
-          {badge === "voidbean" ? (
+    <>
+      <Announcement text={`Rank unlocked: ${meta.name}. ${meta.blurb}`} />
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="anim-drop pointer-events-auto w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-surface/95 p-4 shadow-soft backdrop-blur-sm">
+          <div className="flex items-start gap-3">
+            <div
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-accent/40 bg-elevated text-accent"
+              aria-hidden
+            >
+              <RankGlyph badge={badge} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-accent">
+                Rank unlocked
+              </p>
+              <p className="mt-0.5 font-display text-lg font-semibold tracking-tight text-fg">
+                {meta.name}
+              </p>
+              <p className="mt-1 text-sm leading-snug text-muted">{meta.blurb}</p>
+              <p className="mt-1 text-xs text-subtle">{nextHint}</p>
+            </div>
             <button
               type="button"
-              onClick={becomeO}
-              className="h-10 rounded-xl border border-accent/40 bg-elevated px-4 text-sm font-semibold text-accent"
+              onClick={dismiss}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-subtle hover:text-fg"
+              aria-label="Dismiss"
             >
-              Become O
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path
+                  d="M6 6l12 12M18 6L6 18"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+              </svg>
             </button>
-          ) : (
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={openPath}
-              className="h-10 rounded-xl border border-border bg-elevated px-4 text-sm font-medium text-fg"
+              onClick={share}
+              className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-fg text-sm font-semibold text-bg active:scale-[0.98]"
             >
-              Open path
+              <XIcon />
+              Share on X
             </button>
-          )}
-          <button
-            type="button"
-            onClick={dismiss}
-            className="h-10 rounded-xl border border-border bg-elevated px-4 text-sm font-medium text-muted hover:text-fg"
-          >
-            Keep going
-          </button>
+            {badge === "voidbean" ? (
+              <button
+                type="button"
+                onClick={becomeO}
+                className="h-10 rounded-xl border border-accent/40 bg-elevated px-4 text-sm font-semibold text-accent"
+              >
+                Become O
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={openPath}
+                className="h-10 rounded-xl border border-border bg-elevated px-4 text-sm font-medium text-fg"
+              >
+                Open path
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={dismiss}
+              className="h-10 rounded-xl border border-border bg-elevated px-4 text-sm font-medium text-muted hover:text-fg"
+            >
+              Keep going
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </>
+  );
+}
+
+function Announcement({ text = "" }: { text?: string }) {
+  return (
+    <p className="sr-only" role="status">
+      {text}
+    </p>
   );
 }
 
@@ -146,14 +156,7 @@ function RankGlyph({ badge }: { badge: BadgeId }) {
   }
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <ellipse
-        cx="12"
-        cy="13"
-        rx="6.5"
-        ry="8"
-        transform="rotate(-18 12 13)"
-        fill="currentColor"
-      />
+      <ellipse cx="12" cy="13" rx="6.5" ry="8" transform="rotate(-18 12 13)" fill="currentColor" />
     </svg>
   );
 }

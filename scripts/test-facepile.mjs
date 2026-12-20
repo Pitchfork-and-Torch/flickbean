@@ -35,7 +35,7 @@ await page.reload({ waitUntil: "networkidle" });
 await page.getByRole("button", { name: /rubbing|continue/i }).click();
 await page.waitForTimeout(500);
 
-const count = await page.locator('img[src="/img/frenzy-face.png"]').count();
+const count = await page.locator('img[src="/img/frenzy-face.webp"]').count();
 await page.screenshot({ path: "/workspace/screenshots/face-pile.png" });
 console.log(JSON.stringify({ errors, faceImgs: count }));
 await browser.close();

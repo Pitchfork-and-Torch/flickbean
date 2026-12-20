@@ -115,8 +115,8 @@ export async function unlockAudio(): Promise<void> {
     }
   }
   unlocked = c.state === "running";
+  // Fetch the sample in the background. The synth covers prizes until it lands.
   if (!frenzyLoad) frenzyLoad = loadFrenzySample();
-  await frenzyLoad;
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     try {
       window.speechSynthesis.getVoices();

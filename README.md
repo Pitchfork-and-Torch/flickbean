@@ -4,6 +4,7 @@ Browser game. Rub, don't tap. Live: https://flickbean.jonbailey.xyz/
 
 Adults only. Visitors must check "I am 18 or older" before play.
 
+v1.4.0  Keyboard play with the arrow keys. Styled 404 and error pages. Dialogs keep focus, close on Escape and fit small screens. Security headers on every page. Lighter first load.
 v1.3.1  Visit counter loads only after the 18+ check. Heat and frenzy meters have names for screen readers. Small labels are easier to read.
 v1.3.0  Daily streak. Consecutive UTC claims add a small bonus, capped at 8 days. js-yaml 4.3.2. brace-expansion 1.1.21 and 5.0.12.
 v1.2.1  Hits widget waits for 18+ confirm.
@@ -22,9 +23,11 @@ Dev server listens on port 8080.
 ```bash
 npm test
 npm run typecheck
+npm run lint
+npm run test:browser
 ```
 
-`npm test` runs the daily-streak checks. Browser checks need the dev server, then `node scripts/test-age-gate.mjs`.
+`npm test` runs the daily-streak, keyboard and page-header checks. `npm run test:browser` starts its own dev server (stop any other one first) and checks the 404 page, focus, keyboard play, small-screen dialogs and damaged saves in headless Chromium. `node scripts/test-age-gate.mjs` checks the 18+ gate against a running dev server.
 
 ## Deploy
 
