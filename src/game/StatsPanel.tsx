@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { visibleStreak } from "./daily";
+import { Modal, ModalCloseButton } from "./Modal";
 import { shareCardOrDownload } from "./shareCard";
 import {
   formatDistance,
@@ -10,11 +11,7 @@ import {
   X_HANDLE,
 } from "./store";
 import { maxedUpgradeCount, UPGRADES } from "./upgrades";
-import {
-  ASCEND_SKILLS,
-  MYTHIC_SKILLS,
-  rankDisplayName,
-} from "./progression";
+import { ASCEND_SKILLS, MYTHIC_SKILLS, rankDisplayName } from "./progression";
 
 export function StatsPanel() {
   const open = useGame((s) => s.statsOpen);
@@ -35,33 +32,13 @@ export function StatsPanel() {
   const titleAsO = useGame((s) => s.titleAsO);
   const toggleTitleAsO = useGame((s) => s.toggleTitleAsO);
   const resetProgress = useGame((s) => s.resetProgress);
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setStatsOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (prev && prev.isConnected) prev.focus();
-    };
-  }, [open, setStatsOpen]);
+  const close = useCallback(() => setStatsOpen(false), [setStatsOpen]);
 
   if (!open) return null;
 
   const maxed = maxedUpgradeCount(upgrades);
-  const ascendMaxed = ASCEND_SKILLS.filter(
-    (s) => (ascend[s.id] ?? 0) >= s.maxLevel,
-  ).length;
-  const mythicMaxed = MYTHIC_SKILLS.filter(
-    (s) => (mythic[s.id] ?? 0) >= s.maxLevel,
-  ).length;
+  const ascendMaxed = ASCEND_SKILLS.filter((s) => (ascend[s.id] ?? 0) >= s.maxLevel).length;
+  const mythicMaxed = MYTHIC_SKILLS.filter((s) => (mythic[s.id] ?? 0) >= s.maxLevel).length;
 
   const rank = rankDisplayName(voidbean, orbital, beanMaster, titleAsO);
 
@@ -93,13 +70,7 @@ export function StatsPanel() {
       : []),
   ];
 
-  const topBadge = voidbean
-    ? "voidbean"
-    : orbital
-      ? "orbital"
-      : beanMaster
-        ? "beanMaster"
-        : null;
+  const topBadge = voidbean ? "voidbean" : orbital ? "orbital" : beanMaster ? "beanMaster" : null;
 
   const share = () => {
     const stats = {
@@ -147,42 +118,20 @@ export function StatsPanel() {
   };
 
   return (
-    <div
-      ref={panelRef}
-      tabIndex={-1}
-      className="absolute inset-0 z-30 flex items-end justify-center sm:items-center sm:p-4 outline-none"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Stats"
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-bg/70"
-        aria-label="Close stats"
-        onClick={() => setStatsOpen(false)}
-      />
-      <div className="relative z-10 w-full max-w-sm overflow-hidden rounded-t-2xl border border-border bg-surface shadow-soft sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <h2 className="font-display text-lg font-semibold tracking-tight text-fg">
-            Stats
-          </h2>
-          <button
-            type="button"
-            onClick={() => setStatsOpen(false)}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-elevated text-muted hover:text-fg"
-            aria-label="Close"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path
-                d="M6 6l12 12M18 6L6 18"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-        </div>
+    <Modal onClose={close} labelledBy="stats-title" className="max-w-sm">
+      <div className="flex shrink-0 items-center justify-between border-b border-border py-3 pl-5 pr-4">
+        <h2 id="stats-title" className="font-display text-lg font-semibold tracking-tight text-fg">
+          Stats
+        </h2>
+        <ModalCloseButton onClose={close} />
+      </div>
 
+      <div
+        className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:-outline-offset-2"
+        tabIndex={0}
+        role="group"
+        aria-labelledby="stats-title"
+      >
         <div className="border-b border-border px-4 py-3">
           {topBadge ? (
             <div className="rounded-xl border border-accent/35 bg-elevated px-3.5 py-3">
@@ -201,7 +150,7 @@ export function StatsPanel() {
                     ? titleAsO
                       ? "O  -  tap for BEAN GOD"
                       : "BEAN GOD  -  tap to become O"
-                    : rank ?? "rank"
+                    : (rank ?? "rank")
                 }
               >
                 {rank}
@@ -248,17 +197,14 @@ export function StatsPanel() {
           )}
         </div>
 
-        <div className="space-y-0 p-2">
+        <dl className="px-5 py-2">
           {rows.map((r) => (
-            <div
-              key={r.label}
-              className="flex items-center justify-between rounded-xl px-3 py-3"
-            >
-              <span className="text-sm text-muted">{r.label}</span>
-              <span className="tabular text-sm font-medium text-fg">{r.value}</span>
+            <div key={r.label} className="flex items-baseline justify-between gap-4 py-2.5">
+              <dt className="text-sm text-muted">{r.label}</dt>
+              <dd className="tabular text-sm font-medium text-fg">{r.value}</dd>
             </div>
           ))}
-        </div>
+        </dl>
         <div className="space-y-2 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
@@ -268,9 +214,7 @@ export function StatsPanel() {
             <XIcon />
             Share stats
           </button>
-          <p className="text-center text-[11px] text-subtle">
-            Optional · tags @{X_HANDLE}
-          </p>
+          <p className="text-center text-[11px] text-subtle">Optional · tags @{X_HANDLE}</p>
           <button
             type="button"
             onClick={() => {
@@ -279,7 +223,7 @@ export function StatsPanel() {
                 window.confirm("Reset all progress? This cannot be undone.")
               ) {
                 resetProgress();
-                setStatsOpen(false);
+                close();
               }
             }}
             className="h-11 w-full rounded-xl border border-border bg-elevated text-sm font-medium text-danger hover:border-danger/40"
@@ -288,7 +232,7 @@ export function StatsPanel() {
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 

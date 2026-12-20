@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useCallback, type KeyboardEvent } from "react";
+import { Modal, ModalCloseButton } from "./Modal";
 import { formatRubs, type ShopTab, useGame } from "./store";
 import {
   maxAffordableLevels,
@@ -10,13 +11,11 @@ import {
 } from "./upgrades";
 import {
   ASCEND_SKILLS,
-  type AscendId,
   BADGE_META,
   CHALLENGES,
   challengeProgress,
   maxAffordableSkill,
   MYTHIC_SKILLS,
-  type MythicId,
   pathBoostMult,
   rankDisplayName,
   skillCost,
@@ -48,23 +47,7 @@ export function ShopPanel() {
   const buyAscend = useGame((s) => s.buyAscend);
   const buyMythic = useGame((s) => s.buyMythic);
   const toggleTitleAsO = useGame((s) => s.toggleTitleAsO);
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setShopOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (prev && prev.isConnected) prev.focus();
-    };
-  }, [open, setShopOpen]);
+  const close = useCallback(() => setShopOpen(false), [setShopOpen]);
 
   if (!open) return null;
 
@@ -100,219 +83,225 @@ export function ShopPanel() {
     upgrades,
   };
 
-  return (
-    <div
-      ref={panelRef}
-      tabIndex={-1}
-      className="absolute inset-0 z-30 flex items-end justify-center sm:items-center sm:p-4 outline-none"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Progression"
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-bg/70"
-        aria-label="Close"
-        onClick={() => setShopOpen(false)}
-      />
-      <div className="relative z-10 flex max-h-[min(92dvh,780px)] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-border bg-surface shadow-soft sm:rounded-2xl">
-        {/* Header */}
-        <div className="border-b border-border px-5 pb-3 pt-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-subtle">
-                Progression
-              </p>
-              <p className="mt-1 font-display text-xl font-semibold tracking-tight text-fg">
-                {rankName ?? "Apprentice"}
-              </p>
-              <p className="mt-0.5 text-sm text-muted">
-                <span className="tabular text-accent">{formatRubs(rubs)}</span>
-                {" · "}
-                <span className="tabular">{incomeLabel(boost)}</span> boost
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShopOpen(false)}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-elevated text-muted hover:text-fg"
-              aria-label="Close"
-            >
-              <CloseIcon />
-            </button>
-          </div>
+  const openTabs = tabs.filter((t) => !t.locked);
 
-          {/* Rank ladder */}
-          <div className="mt-4">
-            <RankLadder
-              beanMaster={beanMaster}
-              orbital={orbital}
-              voidbean={voidbean}
-              titleAsO={titleAsO}
-              onBeanGodClick={voidbean ? toggleTitleAsO : undefined}
+  // Arrow keys walk the unlocked tabs, as a tablist should.
+  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const at = openTabs.findIndex((t) => t.id === tab);
+    let to = -1;
+    if (e.key === "ArrowRight") to = (at + 1) % openTabs.length;
+    else if (e.key === "ArrowLeft") to = (at - 1 + openTabs.length) % openTabs.length;
+    else if (e.key === "Home") to = 0;
+    else if (e.key === "End") to = openTabs.length - 1;
+    const next = openTabs[to];
+    if (!next) return;
+    e.preventDefault();
+    setShopTab(next.id);
+    document.getElementById(`shop-tab-${next.id}`)?.focus();
+  };
+
+  return (
+    <Modal onClose={close} labelledBy="shop-title" className="max-w-md">
+      {/* Header */}
+      <div className="border-b border-border px-5 pb-3 pt-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2
+              id="shop-title"
+              className="text-[11px] font-medium uppercase tracking-[0.16em] text-subtle"
+            >
+              Progression
+            </h2>
+            <p className="mt-1 font-display text-xl font-semibold tracking-tight text-fg">
+              {rankName ?? "Apprentice"}
+            </p>
+            <p className="mt-0.5 text-sm text-muted">
+              <span className="tabular text-accent">{formatRubs(rubs)}</span>
+              {" · "}
+              <span className="tabular">{incomeLabel(boost)}</span> boost
+            </p>
+          </div>
+          <ModalCloseButton onClose={close} />
+        </div>
+
+        {/* Rank ladder */}
+        <div className="mt-4 short:hidden">
+          <RankLadder
+            beanMaster={beanMaster}
+            orbital={orbital}
+            voidbean={voidbean}
+            titleAsO={titleAsO}
+            onBeanGodClick={voidbean ? toggleTitleAsO : undefined}
+          />
+        </div>
+      </div>
+
+      {/* Segmented tabs */}
+      <div className="border-b border-border px-3 py-2.5">
+        <div
+          className="grid grid-cols-4 gap-1 rounded-xl bg-elevated p-1"
+          role="tablist"
+          aria-label="Progression tiers"
+          onKeyDown={onTabKey}
+        >
+          {tabs.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                id={`shop-tab-${t.id}`}
+                type="button"
+                role="tab"
+                disabled={!!t.locked}
+                aria-selected={active}
+                aria-controls="shop-tabpanel"
+                tabIndex={active ? 0 : -1}
+                aria-label={t.locked && t.lockHint ? `${t.label}, requires ${t.lockHint}` : t.label}
+                onClick={() => {
+                  if (!t.locked) setShopTab(t.id);
+                }}
+                className={`min-h-10 rounded-lg text-xs font-semibold tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
+                  active ? "bg-fg text-bg shadow-sm" : "text-muted hover:text-fg"
+                }`}
+                title={t.locked ? `Requires ${t.lockHint}` : t.label}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {tab === "core" && (
+        <div className="border-b border-border px-5 py-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted">Core levels</span>
+            <span className="tabular text-fg">{levels}/205</span>
+          </div>
+          <div
+            className="mt-1.5 h-1 overflow-hidden rounded-full bg-border"
+            role="progressbar"
+            aria-label="Core levels"
+            aria-valuemin={0}
+            aria-valuemax={205}
+            aria-valuenow={Math.min(205, levels)}
+          >
+            <div
+              className="h-full rounded-full bg-accent/80 transition-[width] duration-200"
+              style={{ width: `${Math.min(100, (levels / 205) * 100)}%` }}
             />
           </div>
         </div>
+      )}
 
-        {/* Segmented tabs */}
-        <div className="border-b border-border px-3 py-2.5">
-          <div className="grid grid-cols-4 gap-1 rounded-xl bg-elevated p-1">
-            {tabs.map((t) => {
-              const active = tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  disabled={!!t.locked}
-                  aria-pressed={active}
-                  aria-label={
-                    t.locked && t.lockHint
-                      ? `${t.label}, requires ${t.lockHint}`
-                      : t.label
-                  }
-                  onClick={() => {
-                    if (!t.locked) setShopTab(t.id);
-                  }}
-                  className={`min-h-10 rounded-lg text-xs font-semibold tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
-                    active
-                      ? "bg-fg text-bg shadow-sm"
-                      : "text-muted hover:text-fg"
-                  }`}
-                  title={t.locked ? `Requires ${t.lockHint}` : t.label}
-                >
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {tab === "core" && (
-          <div className="border-b border-border px-5 py-2.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted">Core levels</span>
-              <span className="tabular text-fg">{levels}/205</span>
-            </div>
-            <div
-              className="mt-1.5 h-1 overflow-hidden rounded-full bg-border"
-              role="progressbar"
-              aria-label="Core levels"
-              aria-valuemin={0}
-              aria-valuemax={205}
-              aria-valuenow={Math.min(205, levels)}
-            >
-              <div
-                className="h-full rounded-full bg-accent/80 transition-[width] duration-200"
-                style={{ width: `${Math.min(100, (levels / 205) * 100)}%` }}
+      <div
+        id="shop-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`shop-tab-${tab}`}
+        tabIndex={0}
+        className="scroll-thin min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 pb-[max(1rem,env(safe-area-inset-bottom))] focus-visible:-outline-offset-2"
+      >
+        {tab === "core" &&
+          UPGRADES.map((def) => {
+            const id = def.id as UpgradeId;
+            const level = upgrades[id];
+            const maxed = level >= def.maxLevel;
+            const cost1 = upgradeCost(def, level);
+            const afford = maxed ? 0 : maxAffordableLevels(def, level, rubs, 99);
+            const buyN = Math.min(5, afford);
+            return (
+              <SkillCard
+                key={def.id}
+                name={def.name}
+                blurb={def.blurb}
+                level={level}
+                maxLevel={def.maxLevel}
+                maxed={maxed}
+                cost1={cost1}
+                buyN={buyN}
+                costN={buyN > 0 ? upgradeCostBulk(def, level, buyN) : 0}
+                afford={afford}
+                rubs={rubs}
+                onBuy1={() => buyUpgrade(id, 1)}
+                onBuyN={() => buyUpgrade(id, buyN)}
+                onBuyMax={() => buyUpgrade(id, afford)}
               />
-            </div>
-          </div>
+            );
+          })}
+
+        {tab === "ascend" && (
+          <>
+            <TierIntro
+              tier="II"
+              title="Ascension"
+              body="Unique powers after BEANMASTER. Clear Path challenges to rank ORBITAL."
+            />
+            {ASCEND_SKILLS.map((def) => skillFrom(def, ascend, rubs, buyAscend))}
+          </>
         )}
 
-        <div className="flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {tab === "core" &&
-            UPGRADES.map((def) => {
-              const id = def.id as UpgradeId;
-              const level = upgrades[id];
-              const maxed = level >= def.maxLevel;
-              const cost1 = upgradeCost(def, level);
-              const afford = maxed ? 0 : maxAffordableLevels(def, level, rubs, 99);
-              const buyN = Math.min(5, afford);
-              return (
-                <SkillCard
-                  key={def.id}
-                  name={def.name}
-                  blurb={def.blurb}
-                  level={level}
-                  maxLevel={def.maxLevel}
-                  maxed={maxed}
-                  cost1={cost1}
-                  buyN={buyN}
-                  costN={buyN > 0 ? upgradeCostBulk(def, level, buyN) : 0}
-                  afford={afford}
-                  costMax={afford > 0 ? upgradeCostBulk(def, level, afford) : 0}
-                  rubs={rubs}
-                  onBuy1={() => buyUpgrade(id, 1)}
-                  onBuyN={() => buyUpgrade(id, buyN)}
-                  onBuyMax={() => buyUpgrade(id, afford)}
-                />
-              );
-            })}
+        {tab === "mythic" && (
+          <>
+            <TierIntro
+              tier="III"
+              title="Mythic"
+              body="Apex skills after ORBITAL. Beat every Mythic challenge to become BEAN GOD."
+            />
+            {MYTHIC_SKILLS.map((def) => skillFrom(def, mythic, rubs, buyMythic))}
+          </>
+        )}
 
-          {tab === "ascend" && (
-            <>
-              <TierIntro
-                tier="II"
-                title="Ascension"
-                body="Unique powers after BEANMASTER. Clear Path challenges to rank ORBITAL."
-              />
-              {ASCEND_SKILLS.map((def) => skillFrom(def, ascend, rubs, buyAscend))}
-            </>
-          )}
-
-          {tab === "mythic" && (
-            <>
-              <TierIntro
-                tier="III"
-                title="Mythic"
-                body="Apex skills after ORBITAL. Beat every Mythic challenge to become BEAN GOD."
-              />
-              {MYTHIC_SKILLS.map((def) => skillFrom(def, mythic, rubs, buyMythic))}
-            </>
-          )}
-
-          {tab === "path" && (
-            <>
-              <TierIntro
-                tier="★"
-                title="The Path"
-                body="Challenges complete as you play. Finish both tiers for BEAN GOD  -  then tap your title to become O."
-              />
-              <PathSection
-                title="Ascension"
-                rankTarget="ORBITAL"
-                unlocked={beanMaster}
-                complete={orbital}
-                challenges={CHALLENGES.filter((c) => c.tier === 2)}
-                doneMap={challenges}
-                ctx={ctx}
-              />
-              <PathSection
-                title="Mythic"
-                rankTarget="BEAN GOD"
-                unlocked={orbital}
-                complete={voidbean}
-                challenges={CHALLENGES.filter((c) => c.tier === 3)}
-                doneMap={challenges}
-                ctx={ctx}
-              />
-              {voidbean && (
-                <button
-                  type="button"
-                  onClick={toggleTitleAsO}
-                  className="flex w-full items-center justify-between rounded-xl border border-accent/40 bg-elevated px-4 py-3.5 text-left active:scale-[0.99]"
-                >
-                  <div>
-                    <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent">
-                      Title
-                    </p>
-                    <p className="mt-0.5 font-display text-lg font-semibold text-fg">
-                      {titleAsO ? "O" : "BEAN GOD"}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      Tap to {titleAsO ? "restore BEAN GOD" : "become O"}
-                    </p>
-                  </div>
-                  <span className="text-sm font-medium text-accent">
-                    {titleAsO ? "BEAN GOD" : "→ O"}
-                  </span>
-                </button>
-              )}
-            </>
-          )}
-        </div>
+        {tab === "path" && (
+          <>
+            <TierIntro
+              tier="★"
+              title="The Path"
+              body="Challenges complete as you play. Finish both tiers for BEAN GOD  -  then tap your title to become O."
+            />
+            <PathSection
+              title="Ascension"
+              rankTarget="ORBITAL"
+              unlocked={beanMaster}
+              complete={orbital}
+              challenges={CHALLENGES.filter((c) => c.tier === 2)}
+              doneMap={challenges}
+              ctx={ctx}
+            />
+            <PathSection
+              title="Mythic"
+              rankTarget="BEAN GOD"
+              unlocked={orbital}
+              complete={voidbean}
+              challenges={CHALLENGES.filter((c) => c.tier === 3)}
+              doneMap={challenges}
+              ctx={ctx}
+            />
+            {voidbean && (
+              <button
+                type="button"
+                onClick={toggleTitleAsO}
+                className="flex w-full items-center justify-between rounded-xl border border-accent/40 bg-elevated px-4 py-3.5 text-left active:scale-[0.99]"
+              >
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent">
+                    Title
+                  </p>
+                  <p className="mt-0.5 font-display text-lg font-semibold text-fg">
+                    {titleAsO ? "O" : "BEAN GOD"}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Tap to {titleAsO ? "restore BEAN GOD" : "become O"}
+                  </p>
+                </div>
+                <span className="text-sm font-medium text-accent">
+                  {titleAsO ? "BEAN GOD" : "→ O"}
+                </span>
+              </button>
+            )}
+          </>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -340,7 +329,6 @@ function skillFrom(
       buyN={buyN}
       costN={buyN > 0 ? skillCostBulk(def, level, buyN) : 0}
       afford={afford}
-      costMax={afford > 0 ? skillCostBulk(def, level, afford) : 0}
       rubs={rubs}
       onBuy1={() => buy(id as never, 1)}
       onBuyN={() => buy(id as never, buyN)}
@@ -391,29 +379,25 @@ function RankLadder({
               if (s.id === "voidbean" && onBeanGodClick) onBeanGodClick();
             }}
             className={`min-w-0 flex-1 rounded-lg border px-1.5 py-2 text-center transition-colors ${
-              s.active
-                ? "border-accent/45 bg-elevated"
-                : "border-border/70 bg-bg/40"
+              s.active ? "border-accent/45 bg-elevated" : "border-border/70 bg-bg/40"
             } ${
               s.id === "voidbean" && voidbean
                 ? "cursor-pointer enabled:active:scale-[0.98]"
                 : "cursor-default"
             }`}
             aria-label={
-              s.id === "voidbean" && voidbean
-                ? `Title ${s.label}. Tap to toggle O`
-                : s.label
+              s.id === "voidbean" && voidbean ? `Title ${s.label}. Tap to toggle O` : s.label
             }
           >
             <p
-              className={`text-[9px] font-medium uppercase tracking-[0.12em] ${
+              className={`text-[10px] font-medium uppercase tracking-[0.12em] ${
                 s.active ? "text-accent" : "text-subtle"
               }`}
             >
               {BADGE_META[s.id].short}
             </p>
             <p
-              className={`mt-0.5 truncate text-[10px] font-semibold ${
+              className={`mt-0.5 truncate text-[11px] font-semibold ${
                 s.active ? "text-fg" : "text-subtle"
               }`}
             >
@@ -422,9 +406,7 @@ function RankLadder({
           </button>
           {i < steps.length - 1 && (
             <div
-              className={`h-px w-2 shrink-0 ${
-                steps[i + 1]!.active ? "bg-accent/60" : "bg-border"
-              }`}
+              className={`h-px w-2 shrink-0 ${steps[i + 1]!.active ? "bg-accent/60" : "bg-border"}`}
             />
           )}
         </div>
@@ -433,15 +415,7 @@ function RankLadder({
   );
 }
 
-function TierIntro({
-  tier,
-  title,
-  body,
-}: {
-  tier: string;
-  title: string;
-  body: string;
-}) {
+function TierIntro({ tier, title, body }: { tier: string; title: string; body: string }) {
   return (
     <div className="rounded-xl border border-border bg-elevated/55 px-3.5 py-3">
       <div className="flex items-center gap-2">
@@ -477,9 +451,7 @@ function PathSection({
     <div className="space-y-2">
       <div className="flex items-end justify-between gap-2 px-0.5 pt-1">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">
-            {title}
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">{title}</p>
           <p className="mt-0.5 text-[11px] text-muted">
             {complete ? `${rankTarget} earned` : `Complete for ${rankTarget}`}
           </p>
@@ -519,14 +491,10 @@ function PathSection({
               </div>
               <span
                 className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular ${
-                  done
-                    ? "bg-accent/15 text-accent"
-                    : "bg-border/50 text-muted"
+                  done ? "bg-accent/15 text-accent" : "bg-border/50 text-muted"
                 }`}
               >
-                {done
-                  ? "DONE"
-                  : `${formatShort(prog.current)}/${formatShort(prog.target)}`}
+                {done ? "DONE" : `${formatShort(prog.current)}/${formatShort(prog.target)}`}
               </span>
             </div>
             <div
@@ -568,7 +536,6 @@ function SkillCard({
   buyN,
   costN,
   afford,
-  costMax,
   rubs,
   onBuy1,
   onBuyN,
@@ -583,7 +550,6 @@ function SkillCard({
   buyN: number;
   costN: number;
   afford: number;
-  costMax: number;
   rubs: number;
   onBuy1: () => void;
   onBuyN: () => void;
@@ -616,6 +582,7 @@ function SkillCard({
         <div className="mt-3 flex flex-wrap gap-2">
           <BuyBtn
             label={`+1 · ${formatRubs(cost1)}`}
+            ariaLabel={`Buy 1 level of ${name} for ${formatRubs(cost1)} rubs`}
             disabled={!can1}
             onClick={onBuy1}
             primary
@@ -623,6 +590,7 @@ function SkillCard({
           {buyN >= 2 && (
             <BuyBtn
               label={`+${buyN} · ${formatRubs(costN)}`}
+              ariaLabel={`Buy ${buyN} levels of ${name} for ${formatRubs(costN)} rubs`}
               disabled={buyN < 2}
               onClick={onBuyN}
             />
@@ -630,6 +598,7 @@ function SkillCard({
           {afford >= 3 && (
             <BuyBtn
               label={`Max ${afford}`}
+              ariaLabel={`Buy ${afford} levels of ${name}, the most you can afford`}
               disabled={afford < 1}
               onClick={onBuyMax}
             />
@@ -637,9 +606,7 @@ function SkillCard({
         </div>
       )}
       {maxed && (
-        <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-subtle">
-          Maxed
-        </p>
+        <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-subtle">Maxed</p>
       )}
     </div>
   );
@@ -647,11 +614,13 @@ function SkillCard({
 
 function BuyBtn({
   label,
+  ariaLabel,
   disabled,
   onClick,
   primary,
 }: {
   label: string;
+  ariaLabel: string;
   disabled: boolean;
   onClick: () => void;
   primary?: boolean;
@@ -661,6 +630,7 @@ function BuyBtn({
       type="button"
       disabled={disabled}
       onClick={onClick}
+      aria-label={ariaLabel}
       className={`min-h-10 rounded-lg border px-3 text-xs font-semibold tabular transition-colors enabled:active:scale-[0.98] disabled:opacity-40 ${
         primary
           ? "border-accent/35 bg-accent text-accent-fg"
@@ -669,18 +639,5 @@ function BuyBtn({
     >
       {label}
     </button>
-  );
-}
-
-function CloseIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M6 6l12 12M18 6L6 18"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-    </svg>
   );
 }

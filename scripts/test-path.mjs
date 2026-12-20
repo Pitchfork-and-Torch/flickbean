@@ -35,14 +35,12 @@ await page.getByRole("button", { name: /^path$/i }).click();
 await page.waitForTimeout(300);
 
 // Click Ascend tab
-await page.getByRole("button", { name: /^ascend$/i }).click();
+await page.getByRole("tab", { name: /^ascend$/i }).click();
 await page.waitForTimeout(200);
 const ascendVisible = await page.getByText("Twin Peaks").isVisible();
 
-await page.getByRole("button", { name: /^path$/i }).nth(1).click().catch(() => {});
-// shop internal path tab
-const pathTabs = page.locator('[role="dialog"] button', { hasText: /^Path$/ });
-if (await pathTabs.count()) await pathTabs.first().click();
+// Shop's own Path tab
+await page.getByRole("tab", { name: /^path$/i }).click();
 await page.waitForTimeout(200);
 const challengeVisible = await page.getByText("Face Hoarder").isVisible().catch(() => false);
 const orbitalProgress = await page.getByText(/ORBITAL/i).count();
