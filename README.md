@@ -22,9 +22,11 @@ Dev server listens on port 8080.
 ```bash
 npm test
 npm run typecheck
+npm run lint
+npm run test:browser
 ```
 
-`npm test` runs the daily-streak checks. Browser checks need the dev server, then `node scripts/test-age-gate.mjs`.
+`npm test` runs the daily-streak, keyboard and page-header checks. `npm run test:browser` starts its own dev server (stop any other one first) and checks the 404 page, focus, keyboard play, small-screen dialogs and damaged saves in headless Chromium. `node scripts/test-age-gate.mjs` checks the 18+ gate against a running dev server.
 
 ## Deploy
 

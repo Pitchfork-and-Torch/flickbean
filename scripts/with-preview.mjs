@@ -41,6 +41,8 @@ const preview = spawn(
   {
     cwd: root,
     shell: true,
+    // Own process group, so the whole tree can be stopped at once.
+    detached: process.platform !== "win32",
     stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, VITE_AUTH_ENABLED: "false" },
   },
@@ -60,8 +62,12 @@ function killPreview() {
       stdio: "ignore",
       shell: true,
     });
-  } else {
-    preview.kill("SIGTERM");
+  } else if (preview.pid) {
+    try {
+      process.kill(-preview.pid, "SIGTERM");
+    } catch {
+      preview.kill("SIGTERM");
+    }
   }
 }
 
